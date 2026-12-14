@@ -12,7 +12,7 @@ default:
 # =============================================================================
 
 # Validate all agent YAML files (schema check)
-validate:
+validate: validate-dataset
     #!/usr/bin/env bash
     set -euo pipefail
     if ! command -v yq &>/dev/null; then
@@ -61,7 +61,7 @@ package:
 # =============================================================================
 
 # Run all tests
-test:
+test: test-pools
     bash tests/validate-schemas.sh
 
 # Run bats unit tests
@@ -69,8 +69,24 @@ test-unit:
     bats tests/unit/
 
 # Run schema-validation tests
-test-schema:
+test-schema: validate-dataset
     ./tests/validate-schemas.sh
+
+# Run offline ExecutionPool contract tests
+test-pools:
+    uv run --frozen python -m unittest discover -s tests -p 'test_execution_pools.py' -v
+
+# Validate every manifest and cross-document pool constraint without runtime access
+validate-dataset:
+    uv run --frozen python scripts/validate-agent-schemas.py
+
+# Report one Fleet's declared capacity; does not start workers
+validate-fleet fleet="homeric-fleet-native":
+    uv run --frozen python scripts/validate-agent-schemas.py --fleet {{quote(fleet)}}
+
+# Fail if selected pools are disabled or have unresolved images; still an offline check
+validate-runnable fleet="homeric-fleet-native":
+    uv run --frozen python scripts/validate-agent-schemas.py --fleet {{quote(fleet)}} --runnable
 
 # Run documentation-drift check
 test-doc-drift:
@@ -117,13 +133,83 @@ install-hooks:
         printf '  See CONTRIBUTING.md for full setup instructions.\n'
         exit 1
     fi
-    cp hooks/pre-commit .git/hooks/pre-commit
-    chmod +x .git/hooks/pre-commit
+    # Resolve via --git-path so this works in linked worktrees, where .git is
+    # a gitdir-pointer file rather than a directory (#756). In a worktree the
+    # path resolves to the shared common-dir hooks directory.
+    hooks_dir="$(git rev-parse --git-path hooks)"
+    mkdir -p "$hooks_dir"
+    cp hooks/pre-commit "$hooks_dir/pre-commit"
+    chmod +x "$hooks_dir/pre-commit"
     uv run --frozen pre-commit install
     printf 'Hooks installed: dangerous-flags hook + pre-commit framework (.pre-commit-config.yaml).\n'
 
 # Legacy: install only the dangerous-flags hook script (no pre-commit framework)
 install-hooks-legacy:
-    cp hooks/pre-commit .git/hooks/pre-commit
-    chmod +x .git/hooks/pre-commit
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Resolve via --git-path so this works in linked worktrees (#756).
+    hooks_dir="$(git rev-parse --git-path hooks)"
+    mkdir -p "$hooks_dir"
+    cp hooks/pre-commit "$hooks_dir/pre-commit"
+    chmod +x "$hooks_dir/pre-commit"
     @echo "Legacy hook installed (dangerous-flags only, no pre-commit framework)."
+
+# =============================================================================
+# Containerized CI (podman-by-default)
+# =============================================================================
+# These recipes run the same checks as the GitHub Actions workflows, but inside
+# the CI container image (ci/Containerfile) instead of on the native host.
+# Engine: podman (rootless, preferred) or docker — auto-detected by
+# scripts/run_ci_local.sh. Override with CONTAINER_ENGINE=docker.
+
+# Build the CI container image (ci/Containerfile)
+ci-build:
+    podman build -f ci/Containerfile -t myrmidons-ci:local .
+
+# Run the forbid-suppressions policy scans in the container
+ci-forbid:
+    ./scripts/run_ci_local.sh forbid
+
+# Run lint (shellcheck + yamllint) in the container
+ci-lint:
+    ./scripts/run_ci_local.sh lint
+
+# Run bats unit tests in the container
+ci-test:
+    ./scripts/run_ci_local.sh test
+
+# Run agent YAML schema validation in the container
+ci-validate:
+    ./scripts/run_ci_local.sh build
+
+# Run typecheck (mypy / py_compile) in the container
+ci-typecheck:
+    ./scripts/run_ci_local.sh typecheck
+
+# Run schema-validation (workflow YAML + jsonschema + pyproject) in the container
+ci-schema:
+    ./scripts/run_ci_local.sh schema
+
+# Run deps-version-sync (lockfile) in the container
+ci-deps:
+    ./scripts/run_ci_local.sh deps
+
+# Run security scans (pip-audit + gitleaks + trivy) in the container
+ci-security:
+    ./scripts/run_ci_local.sh security
+
+# Run the package job in the container
+ci-package:
+    ./scripts/run_ci_local.sh package
+
+# Run the install smoke-test + hooks in the container
+ci-install:
+    ./scripts/run_ci_local.sh install
+
+# Run the full pre-commit suite in the container
+ci-precommit:
+    ./scripts/run_ci_local.sh precommit
+
+# Run the full required-check suite in the container
+ci-check:
+    ./scripts/run_ci_local.sh all
