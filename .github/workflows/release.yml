@@ -1,4 +1,4 @@
-name: Release
+name: Release (Linux x86-64)
 
 on:
   pull_request:
@@ -8,66 +8,38 @@ on:
     tags: ['v*']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.sha }}
-  cancel-in-progress: true
+  group: linux-x86-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
 
 jobs:
-  release:
-    name: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      # Package the dataset snapshot. On tag pushes the version is the tag
-      # name (shallow checkout has no tags for git describe); otherwise the
-      # script derives snapshot-<shortsha>.
-      - name: Package dataset snapshot
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            bash scripts/package-dataset.sh "${GITHUB_REF_NAME}"
-          else
-            bash scripts/package-dataset.sh
-          fi
-
-      - name: Upload snapshot artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: myrmidons-dataset
-          path: dist/myrmidons-dataset-*.tar.gz
-          if-no-files-found: error
-
-  # Tag-gated publisher — the ONLY job holding a write token. PR- and
-  # main-triggered runs (which execute PR-head code above) stay read-only.
-  # Re-runs the packaging script instead of downloading the artifact: output
-  # is deterministic per commit (RELEASE_INFO date is the commit date), and
-  # this avoids a second third-party action pin.
-  publish-release:
-    name: publish-release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  package-linux-x86:
+    name: package-linux-x86
+    if: github.ref_type != 'tag'
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      packages: write
+      id-token: write
+      attestations: write
+    uses: HomericIntelligence/Proteus/.github/workflows/linux-x86-release.yml@b43810d115ceee97f1f48d5a0e09ea66f2d35f59
+    with:
+      tooling_ref: b43810d115ceee97f1f48d5a0e09ea66f2d35f59
+      config_path: .release/linux-x86.json
+      publish: false
 
-      - name: Package dataset snapshot (tag version)
-        run: |
-          set -euo pipefail
-          bash scripts/package-dataset.sh "${GITHUB_REF_NAME}"
-
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh release create "${GITHUB_REF_NAME}" \
-            dist/myrmidons-dataset-*.tar.gz \
-            --title "Myrmidons dataset ${GITHUB_REF_NAME}" \
-            --notes "Versioned dataset snapshot (agents/, fleets/, schemas/). See RELEASE_INFO inside the archive."
+  release-linux-x86:
+    name: release-linux-x86
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    uses: HomericIntelligence/Proteus/.github/workflows/linux-x86-release.yml@b43810d115ceee97f1f48d5a0e09ea66f2d35f59
+    with:
+      tooling_ref: b43810d115ceee97f1f48d5a0e09ea66f2d35f59
+      config_path: .release/linux-x86.json
+      publish: true
+      tag: ${{ github.ref_name }}
