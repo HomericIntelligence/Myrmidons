@@ -22,7 +22,7 @@
       "runner": "ubuntu-24.04",
       "timeout_minutes": 10,
       "build": "bash scripts/package-dataset.sh \"v${RELEASE_VERSION}\"",
-      "smoke": "set -euo pipefail; tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' EXIT; tar -xzf \"dist/myrmidons-dataset-${RELEASE_TAG}.tar.gz\" -C \"$tmp\"; grep -qx \"version: ${RELEASE_TAG}\" \"$tmp/RELEASE_INFO\"; test -f \"$tmp/RELEASE_INFO\"; tar -tzf \"dist/myrmidons-dataset-${RELEASE_TAG}.tar.gz\" | grep -q '^agents/'; tar -tzf \"dist/myrmidons-dataset-${RELEASE_TAG}.tar.gz\" | grep -q '^schemas/'",
+      "smoke": "set -euo pipefail; tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' EXIT; tar -xzf \"dist/myrmidons-dataset-${RELEASE_TAG}.tar.gz\" -C \"$tmp\"; grep -qx \"version: ${RELEASE_TAG}\" \"$tmp/RELEASE_INFO\"; test -f \"$tmp/RELEASE_INFO\"; tar -tzf \"dist/myrmidons-dataset-${RELEASE_TAG}.tar.gz\" > \"$tmp/contents.txt\"; grep -q '^agents/' \"$tmp/contents.txt\"; grep -q '^schemas/' \"$tmp/contents.txt\"",
       "artifacts": [
         "dist/myrmidons-dataset-*.tar.gz"
       ],
