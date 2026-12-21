@@ -55,9 +55,14 @@ Conversations in one runtime do not have independent CPU or memory cgroups.
 
 M1 and M2 are Linux Slurm clusters. The profiles request zero GPUs, Pyxis images,
 and authenticated allocation attachment. M1 selects `main`; M2 selects `cpuonly`.
-Verify partition availability, platform compatibility, actual allocation resources,
-attachment, and provider connectivity before admission. Do not silently reduce a
-request or substitute a different backend.
+Optional `spec.slurm.nodeList` (1–64 unique exact node names) restricts
+allocations to nodes that already have the required container plugin; M2's
+`m2-agents` and `m2-builds` pools pin the existing Pyxis-capable `cpuonly` nodes
+because newer 160-core nodes do not have `nvslurm-plugin-pyxis` and cluster
+software installation is not assumed. Verify partition availability, platform
+compatibility, actual allocation resources, attachment, and provider connectivity
+before admission. Do not silently reduce a request or substitute a different
+backend.
 
 ## Document and reference contracts
 
