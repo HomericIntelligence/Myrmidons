@@ -39,16 +39,9 @@ spec:
   container:
     image: null
   slurm:
-    partition: cpuonly
+    partition: main
     transport: ssh-attach
     containerPlugin: pyxis
-    nodeList:
-      - fs-mbz-cpu-001
-      - fs-mbz-cpu-002
-      - fs-mbz-cpu-003
-      - fs-mbz-cpu-004
-      - fs-mbz-cpu-005
-      - fs-mbz-cpu-008
   admission:
     enabled: false
   schedule:

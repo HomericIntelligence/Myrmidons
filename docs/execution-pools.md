@@ -54,11 +54,13 @@ Measure host headroom and worker overhead before enabling either laptop profile.
 Conversations in one runtime do not have independent CPU or memory cgroups.
 
 M1 and M2 are Linux Slurm clusters. The profiles request zero GPUs, Pyxis images,
-and authenticated allocation attachment. M1 selects `main`; M2 selects `cpuonly`.
-Optional `spec.slurm.nodeList` (1–64 unique exact node names) restricts
-allocations to nodes that already have the required container plugin; M2's
-`m2-agents` and `m2-builds` pools pin the existing Pyxis-capable `cpuonly` nodes
-because newer 160-core nodes do not have `nvslurm-plugin-pyxis` and cluster
+and authenticated allocation attachment. M1 and M2 select the `main` GPU-node
+partitions with `--gres=gpu:0`; the 72-CPU/288-GiB worker budget fits the existing
+GPU nodes without consuming GPUs. Optional `spec.slurm.nodeList` (1–64 unique
+exact node names) can restrict allocations to nodes that already have the
+required container plugin when a heterogeneous partition is used. M2's
+`m2-agents` and `m2-builds` pools intentionally avoid its `cpuonly` partition:
+newer 160-core `cpuonly` nodes do not have `nvslurm-plugin-pyxis` and cluster
 software installation is not assumed. Verify partition availability, platform
 compatibility, actual allocation resources, attachment, and provider connectivity
 before admission. Do not silently reduce a request or substitute a different
