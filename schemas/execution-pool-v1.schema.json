@@ -79,7 +79,12 @@
           "properties": {
             "partition": {"$ref": "#/$defs/identifier"},
             "transport": {"const": "ssh-attach"},
-            "containerPlugin": {"const": "pyxis"}
+            "containerPlugin": {"const": "pyxis"},
+            "nodeList": {
+              "type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
+              "description": "Optional exact Slurm node names restricted to nodes with the required container plugin."
+            }
           }
         },
         "admission": {

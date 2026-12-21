@@ -200,6 +200,25 @@ class ExecutionPoolTests(unittest.TestCase):
         result = self.check_dataset({"pools/a.yaml": pool(), "fleets/target.yaml": target})
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_slurm_node_list_is_bounded_and_unique(self):
+        schema = json.loads((ROOT / "schemas/execution-pool-v1.schema.json").read_text())
+        base = yaml.safe_load((ROOT / "pools/m2-agents.yaml").read_text())
+        self.assertEqual(len(base["spec"]["slurm"]["nodeList"]), 6)
+        cases = [
+            [],
+            ["bad node"],
+            ["node1", "node1"],
+            ["node1"] * 65,
+            "node1",
+            [1],
+        ]
+        for node_list in cases:
+            with self.subTest(node_list=node_list):
+                document = json.loads(json.dumps(base))
+                document["spec"]["slurm"]["nodeList"] = node_list
+                errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
+                self.assertNotEqual([], errors)
+
     def test_existing_dataset_and_both_108_targets_validate(self):
         for target in (None, "homeric-fleet-native", "homeric-fleet-container"):
             with self.subTest(target=target):
