@@ -203,7 +203,8 @@ class ExecutionPoolTests(unittest.TestCase):
     def test_slurm_node_list_is_bounded_and_unique(self):
         schema = json.loads((ROOT / "schemas/execution-pool-v1.schema.json").read_text())
         base = yaml.safe_load((ROOT / "pools/m2-agents.yaml").read_text())
-        self.assertEqual(len(base["spec"]["slurm"]["nodeList"]), 6)
+        base["spec"]["slurm"]["nodeList"] = ["fs-mbz-cpu-001", "fs-mbz-cpu-003"]
+        self.assertEqual([], list(jsonschema.Draft202012Validator(schema).iter_errors(base)))
         cases = [
             [],
             ["bad node"],
@@ -218,6 +219,15 @@ class ExecutionPoolTests(unittest.TestCase):
                 document["spec"]["slurm"]["nodeList"] = node_list
                 errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
                 self.assertNotEqual([], errors)
+
+    def test_m2_slurm_pools_use_main_gpu_partition(self):
+        for name in ("m2-agents", "m2-builds"):
+            document = yaml.safe_load((ROOT / f"pools/{name}.yaml").read_text())
+            self.assertEqual(document["spec"]["slurm"]["partition"], "main")
+            self.assertNotIn("nodeList", document["spec"]["slurm"])
+        for name in ("m1-agents", "m1-builds"):
+            document = yaml.safe_load((ROOT / f"pools/{name}.yaml").read_text())
+            self.assertEqual(document["spec"]["slurm"]["partition"], "main")
 
     def test_existing_dataset_and_both_108_targets_validate(self):
         for target in (None, "homeric-fleet-native", "homeric-fleet-container"):
