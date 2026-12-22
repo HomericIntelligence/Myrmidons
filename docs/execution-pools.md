@@ -77,7 +77,7 @@ backend.
 - Each `workerProfiles` entry has `workerId`, `privateHomeRef`, and
   `permissionProfileRef`. Agent workers also require a distinct `authProfileRef`.
   Build workers must not receive provider authentication references.
-- Agent pools pin Codex `0.153.4`, use `independent-native-login`, and set
+- Agent pools pin Codex `0.179.0`, use `independent-native-login`, and set
   `nestedAgents: false`. The native login belongs to the runtime, not to each conversation.
 - `container.image` is null until a real image build supplies a digest reference.
   Non-null references must use `@sha256:`; mutable tags fail validation.

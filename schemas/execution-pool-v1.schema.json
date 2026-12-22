@@ -60,7 +60,7 @@
           "type": "object", "required": ["program", "version", "nestedAgents", "authentication"], "additionalProperties": false,
           "properties": {
             "program": {"const": "codex"},
-            "version": {"const": "0.153.4"},
+            "version": {"const": "0.179.0"},
             "nestedAgents": {"const": false},
             "authentication": {"const": "independent-native-login"}
           }

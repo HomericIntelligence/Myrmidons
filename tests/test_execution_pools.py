@@ -31,7 +31,7 @@ def pool(name="laptop-native", host="laptop"):
                 "authProfileRef": name + "-auth-01",
             }],
             "runtime": {
-                "program": "codex", "version": "0.153.4", "nestedAgents": False,
+                "program": "codex", "version": "0.179.0", "nestedAgents": False,
                 "authentication": "independent-native-login",
             },
             "admission": {"enabled": False},
