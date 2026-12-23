@@ -220,6 +220,29 @@ class ExecutionPoolTests(unittest.TestCase):
                 errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
                 self.assertNotEqual([], errors)
 
+    def test_slurm_agent_pools_budget_one_cpu_and_two_gib_per_conversation(self):
+        for name, node_cpus in (("m1-agents", 96), ("m2-agents", 128)):
+            with self.subTest(pool=name):
+                document = yaml.safe_load((ROOT / f"pools/{name}.yaml").read_text())
+                spec = document["spec"]
+                conversations = spec["conversationsPerWorker"]
+                self.assertEqual(spec["workload"]["cpus"], conversations)
+                self.assertEqual(spec["workload"]["memoryGiB"], 2 * conversations)
+                self.assertEqual(spec["allocation"]["cpus"], spec["overhead"]["cpus"] + conversations)
+                self.assertEqual(spec["allocation"]["memoryGiB"], spec["overhead"]["memoryGiB"] + 2 * conversations)
+                self.assertEqual(spec["allocation"], {"cpus": 26, "memoryGiB": 58, "gpus": 0})
+                self.assertEqual(spec["workers"] * conversations, 48)
+                self.assertEqual(spec["workload"]["cpus"], conversations)
+                self.assertGreaterEqual(node_cpus, spec["workers"] * conversations)
+
+    def test_slurm_agent_pool_underbudget_per_conversation_is_rejected(self):
+        base = yaml.safe_load((ROOT / "pools/m1-agents.yaml").read_text())
+        for field, value in (("cpus", 23), ("memoryGiB", 47)):
+            with self.subTest(field=field):
+                document = json.loads(json.dumps(base))
+                document["spec"]["workload"][field] = value
+                self.assert_rejected({"pools/m1-agents.yaml": document}, "per conversation")
+
     def test_m2_slurm_pools_use_main_gpu_partition(self):
         for name in ("m2-agents", "m2-builds"):
             document = yaml.safe_load((ROOT / f"pools/{name}.yaml").read_text())
