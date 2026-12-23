@@ -34,7 +34,8 @@ spec:
     nestedAgents: false
     authentication: independent-native-login
   container:
-    image: null
+    # worker-pyxis linux/arm64 OCI index digest; config sha256:5d7bee9ddd5d3bfdf4651f33d466367c3d82f285dae3c9ac240df30d19a58805; archive sha256:13d0b0c768218960ad512b5b9235446aefb1a60eca91b8fe21b2ddfaf94f9f21; Fleet Images run 51301077581
+    image: localhost/homeric-fleet-worker-pyxis@sha256:9cc56f3ef5f42d9a2250afc5fda69dc522ccb734cc3ad9e4872fcab277041c4c
   admission:
     enabled: false
   schedule:

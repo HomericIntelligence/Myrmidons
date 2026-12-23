@@ -37,7 +37,8 @@ spec:
     nestedAgents: false
     authentication: independent-native-login
   container:
-    image: null
+    # worker-pyxis linux/amd64 OCI index digest; config sha256:292406265a970e61cb35640b816cc250c58f85cea47dfe9806d6b96838116624; archive sha256:a0c25769c0d78e3af978eb97c0333a06dd37ba67995d04b584fbf8ab8bdc65bd; Fleet Images run 51301077581
+    image: localhost/homeric-fleet-worker-pyxis@sha256:bab3055d81594c36de5f9314e383e6cd5593a7cd30d8aac28e98db4a796b5c6a
   slurm:
     partition: main
     transport: ssh-attach

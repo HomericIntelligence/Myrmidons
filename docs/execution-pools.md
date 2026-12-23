@@ -91,8 +91,10 @@ backend.
   Build workers must not receive provider authentication references.
 - Agent pools pin Codex `0.179.0`, use `independent-native-login`, and set
   `nestedAgents: false`. The native login belongs to the runtime, not to each conversation.
-- `container.image` is null until a real image build supplies a digest reference.
-  Non-null references must use `@sha256:`; mutable tags fail validation.
+- `container.image` pins the build-observed OCI index digest from AchaeanFleet
+  Fleet Images run 51301077581 for Hephaestus 119c7f44. Non-null references must
+  use `@sha256:`; mutable tags fail validation. Each pool comment also records
+  the image config digest and OCI archive SHA256 for file-staged artifacts.
 - `Fleet.spec.executionPools` selects pool names. `expectedCapacity` and
   `expectedCapacityByHost` are checked against those pools, excluding build capacity.
 
@@ -132,9 +134,9 @@ just test-pools
 just validate-runnable homeric-fleet-native
 ```
 
-The last command intentionally fails for the supplied profiles. Every admission
-flag is false, and every container image is null. This prevents unresolved image
-pins from passing the offline runnable check. That check also requires an explicit
+The last command still fails for the supplied profiles because admission flags
+remain false pending integration acceptance. The container image pins are present
+and pass the offline digest check. The runnable check also requires an explicit
 Fleet target, so it cannot combine the laptop alternatives by accident.
 
 Before activation, the consumer must also verify image provenance, profile bindings,
