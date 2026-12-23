@@ -66,6 +66,12 @@ def check_pool(path, document, errors, identities):
             errors.append(f"{path}: {resource} overhead + workload exceeds allocation per worker")
     if len(spec["workerProfiles"]) != spec["workers"]:
         errors.append(f"{path}: workerProfiles count must equal workers")
+    if spec["backend"] == "slurm" and spec["purpose"] == "agents":
+        conversations = spec["conversationsPerWorker"]
+        if spec["workload"]["cpus"] < conversations:
+            errors.append(f"{path}: Slurm agent workload must reserve at least 1 CPU per conversation")
+        if spec["workload"]["memoryGiB"] < 2 * conversations:
+            errors.append(f"{path}: Slurm agent workload must reserve at least 2 GiB per conversation")
     for profile in spec["workerProfiles"]:
         for field in ("workerId", "privateHomeRef", "authProfileRef"):
             if field not in profile:

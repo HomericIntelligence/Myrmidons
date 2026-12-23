@@ -42,8 +42,8 @@ both fails validation. Separate build workers do not contribute agent slots.
 | Pool | Workers × conversations | Allocation per worker | Supervision | Workload |
 | --- | ---: | --- | --- | --- |
 | `laptop-native` or `laptop-container` | 1 × 12 | 8 CPUs / 12 GiB | 2 CPUs / 4 GiB | 6 CPUs / 8 GiB |
-| `m1-agents` | 2 × 24 | 72 CPUs / 288 GiB | 8 CPUs / 32 GiB | 64 CPUs / 256 GiB |
-| `m2-agents` | 2 × 24 | 72 CPUs / 288 GiB | 8 CPUs / 32 GiB | 64 CPUs / 256 GiB |
+| `m1-agents` | 2 × 24 | 24 CPUs / 56 GiB | 0 CPUs / 8 GiB | 24 CPUs / 48 GiB |
+| `m2-agents` | 2 × 24 | 24 CPUs / 56 GiB | 0 CPUs / 8 GiB | 24 CPUs / 48 GiB |
 | `m1-builds` | 1 × 0 | 18 CPUs / 72 GiB | 2 CPUs / 8 GiB | 16 CPUs / 64 GiB |
 | `m2-builds` | 1 × 0 | 18 CPUs / 72 GiB | 2 CPUs / 8 GiB | 16 CPUs / 64 GiB |
 
@@ -53,9 +53,21 @@ container comparison requires a Linux VM with the declared aggregate resources.
 Measure host headroom and worker overhead before enabling either laptop profile.
 Conversations in one runtime do not have independent CPU or memory cgroups.
 
+The cluster agent pools budget **1 CPU core and 2 GiB per conversation**, with an
+additional 8 GiB supervisor memory reserve per worker. A 24-conversation worker
+requests 24 CPUs / 56 GiB instead of an entire node: 1 agent per CPU core. M1
+`main` nodes have 96 CPUs and M2 `main` nodes have 128 CPUs, so a single node can
+launch up to 96 M1 agents or 128 M2 agents at this ratio. The 48-slot cluster
+targets fit on one node per cluster (two 24-conversation workers use 48 CPUs /
+112 GiB total). Do not allocate one node per agent or reserve 108 nodes. When a
+pool uses multiple nodes, split those nodes equally across that pool's workers
+and keep the per-worker request sized to its conversations so Slurm can pack
+workers onto shared nodes. Worker CPU supervision shares the node CPU budget
+rather than multiplying node reservations.
+
 M1 and M2 are Linux Slurm clusters. The profiles request zero GPUs, Pyxis images,
 and authenticated allocation attachment. M1 and M2 select the `main` GPU-node
-partitions with `--gres=gpu:0`; the 72-CPU/288-GiB worker budget fits the existing
+partitions with `--gres=gpu:0`; the 24-CPU/56-GiB worker request fits the existing
 GPU nodes without consuming GPUs. Optional `spec.slurm.nodeList` (1–64 unique
 exact node names) can restrict allocations to nodes that already have the
 required container plugin when a heterogeneous partition is used. M2's
@@ -71,7 +83,8 @@ backend.
 - `pools/<name>.yaml` contains an `ExecutionPool`; `metadata.name` is its stable ID.
 - `spec.backend` is `native`, `container`, or `slurm`; `purpose` is `agents` or `builds`.
 - `allocation`, `overhead`, and `workload` apply to each worker. Their CPU and memory
-  values are integers; overhead plus workload must not exceed allocation.
+  values are integers; overhead plus workload must not exceed allocation. Slurm
+  agent pools must reserve at least 1 CPU and 2 GiB per conversation in `workload`.
 - `workers` equals the number of `workerProfiles`. Agent capacity is
   `workers * conversationsPerWorker`. Build pools require zero conversations.
 - Each `workerProfiles` entry has `workerId`, `privateHomeRef`, and

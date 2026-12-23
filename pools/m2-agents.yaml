@@ -13,15 +13,15 @@ spec:
   workers: 2
   conversationsPerWorker: 24
   allocation:
-    cpus: 72
-    memoryGiB: 288
+    cpus: 24
+    memoryGiB: 56
     gpus: 0
   overhead:
-    cpus: 8
-    memoryGiB: 32
+    cpus: 0
+    memoryGiB: 8
   workload:
-    cpus: 64
-    memoryGiB: 256
+    cpus: 24
+    memoryGiB: 48
   workerProfiles:
     - workerId: m2-agents-01
       privateHomeRef: m2-agents-01-home
