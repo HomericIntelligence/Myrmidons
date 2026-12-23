@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schemas/execution-pool-v1.schema.json
-# Desired capacity only; admission stays disabled pending integration acceptance.
+# Desired capacity only; admission enabled after the 2026-12-23 Fleet acceptance qualification.
 apiVersion: myrmidons/v1
 kind: ExecutionPool
 metadata:
@@ -44,7 +44,7 @@ spec:
     transport: ssh-attach
     containerPlugin: pyxis
   admission:
-    enabled: false
+    enabled: true
   schedule:
     enabled: false
     timezone: America/Los_Angeles
