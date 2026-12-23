@@ -27,7 +27,8 @@ spec:
       privateHomeRef: m1-builds-01-home
       permissionProfileRef: fleet-build-isolation
   container:
-    image: null
+    # build-tools linux/amd64 OCI index digest; config sha256:54938c630133eb94a1b64decd46ad6ea224e8595cb1c6595cad9abe4348fb8d7; archive sha256:5f4998a1f50b544e2f1897c640167cb85d15baa1ff62ea2df77f2ac1a3430714; Fleet Images run 51301077581
+    image: localhost/homeric-fleet-build-tools@sha256:3f359b063747f6c7adb0edb2b1dcc2ae89e48c01f0c41ac19bfd5141abaf9cd7
   slurm:
     partition: main
     transport: ssh-attach
