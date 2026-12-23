@@ -131,19 +131,32 @@ The manifest API is `myrmidons/v1`; runtime envelopes use `hi/fleet/v1`.
 ```bash
 just validate-dataset
 just test-pools
-just validate-runnable homeric-fleet-native
+just validate-runnable homeric-fleet-container
 ```
 
-The last command still fails for the supplied profiles because admission flags
-remain false pending integration acceptance. The container image pins are present
-and pass the offline digest check. The runnable check also requires an explicit
-Fleet target, so it cannot combine the laptop alternatives by accident.
+The runnable check passes for the qualified container target, `homeric-fleet-container`,
+after the 2026-12-23 108-agent Fleet acceptance qualification. That run admitted 108
+sessions across 48 M1, 48 M2, and 12 laptop agents. All 108 sessions were concurrently
+active for 24.23 seconds, all 108 primary work outcomes completed, and all required
+implementation, independent-review, and build/test artifacts were retained. The live
+workers loaded the pinned worker-pyxis image digests with Codex 0.179.0 and Podman 5.4.2.
+The provider returned HTTP 503/429 rate-limit responses during the 108-way pass; 54 of
+55 affected verification turns recovered through retry-after handling. One verification
+turn was intentionally interrupted after its primary work to confirm the interrupt fence
+and reconciliation state.
 
-Before activation, the consumer must also verify image provenance, profile bindings,
-authentication, transport, platform support, resource enforcement, and durable
-orchestration. Offline validation makes no claim about these live checks. A
-syntactically valid digest is not proof that an image exists or passed acceptance.
-Myrmidons does not issue commands or change admission at runtime.
+`homeric-fleet-native` remains disabled and is not reported runnable because the native
+macOS laptop profile was not qualified. The runnable check also requires an explicit
+Fleet target, so it cannot combine the laptop alternatives by accident. The `m1-builds`
+and `m2-builds` pools have zero agent conversations, are selected by the container
+target, and carry the pinned build-tools image that passed runtime checks; their
+admission is enabled for that target. Their schedules remain disabled.
+
+Before production activation, the consumer must still verify image provenance, profile
+bindings, authentication, transport, platform support, resource enforcement, and durable
+orchestration for the target deployment. Offline validation makes no claim about those
+live checks. A syntactically valid digest is not proof that an image exists outside this
+qualification record. Myrmidons does not issue commands or change admission at runtime.
 
 All schedules are disabled. Their saved policy uses ISO weekdays 1 through 5 and
 `America/Los_Angeles`, with submission at `08:00`, drain at `17:00`, and termination
