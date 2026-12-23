@@ -228,8 +228,9 @@ class ExecutionPoolTests(unittest.TestCase):
                 conversations = spec["conversationsPerWorker"]
                 self.assertEqual(spec["workload"]["cpus"], conversations)
                 self.assertEqual(spec["workload"]["memoryGiB"], 2 * conversations)
-                self.assertEqual(spec["allocation"]["cpus"], conversations)
-                self.assertEqual(spec["allocation"]["memoryGiB"], 56)
+                self.assertEqual(spec["allocation"]["cpus"], spec["overhead"]["cpus"] + conversations)
+                self.assertEqual(spec["allocation"]["memoryGiB"], spec["overhead"]["memoryGiB"] + 2 * conversations)
+                self.assertEqual(spec["allocation"], {"cpus": 26, "memoryGiB": 58, "gpus": 0})
                 self.assertEqual(spec["workers"] * conversations, 48)
                 self.assertEqual(spec["workload"]["cpus"], conversations)
                 self.assertGreaterEqual(node_cpus, spec["workers"] * conversations)

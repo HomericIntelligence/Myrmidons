@@ -13,12 +13,12 @@ spec:
   workers: 2
   conversationsPerWorker: 24
   allocation:
-    cpus: 24
-    memoryGiB: 56
+    cpus: 26
+    memoryGiB: 58
     gpus: 0
   overhead:
-    cpus: 0
-    memoryGiB: 8
+    cpus: 2
+    memoryGiB: 10
   workload:
     cpus: 24
     memoryGiB: 48
