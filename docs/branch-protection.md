@@ -17,9 +17,13 @@ Myrmidons contract requires exactly seven GitHub Actions contexts:
 
 The machine-readable required-context contract is
 [`configs/github/merge-queue-policy.json`](../configs/github/merge-queue-policy.json).
-The workflow also emits `forbid-suppressions`, `package`, `typecheck`, and
-`install`, but those contexts are not part of the live seven-context contract.
-The separate `release` workflow is also not required.
+The workflow also emits `forbid-suppressions`, `package`, `typecheck`,
+`install`, and the `required-checks-gate` aggregate. These contexts are not part
+of the live seven-context contract. The aggregate needs every other job in
+`_required.yml`. It fails if any needed result is not `success`. The later
+ruleset cutover makes `required-checks-gate` the sole required context. This
+workflow change does not change the live ruleset. The separate `release`
+workflow is also not required.
 
 The required workflow runs for all relevant event paths:
 

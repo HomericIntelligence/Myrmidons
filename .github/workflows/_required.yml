@@ -387,3 +387,85 @@ jobs:
       # inside the container.
       - name: Smoke-test installed toolchain + hooks (in container)
         run: ./scripts/run_ci_local.sh install
+
+  # Aggregate gate for all required jobs in this workflow. It fails if
+  # any required job result is not success. The test
+  # tests/unit/test_merge_queue_contract.bats checks the needs set and
+  # EXPECTED_NEEDS. When you add a required job, add it to both.
+  required-checks-gate:
+    name: required-checks-gate
+    if: ${{ always() }}
+    needs:
+      - build
+      - deps-version-sync
+      - forbid-suppressions
+      - install
+      - lint
+      - package
+      - schema-validation
+      - security-dependency-scan
+      - security-secrets-scan
+      - typecheck
+      - unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify every required job succeeded
+        env:
+          NEEDS_JSON: ${{ toJson(needs) }}
+          EXPECTED_NEEDS: >-
+            build deps-version-sync forbid-suppressions install lint package
+            schema-validation security-dependency-scan security-secrets-scan
+            typecheck unit-tests
+        run: |
+          set -euo pipefail
+
+          if [ -z "${NEEDS_JSON:-}" ]; then
+            echo 'required-checks-gate: NEEDS_JSON is empty; failing closed' >&2
+            exit 1
+          fi
+          if [ -z "${EXPECTED_NEEDS:-}" ]; then
+            echo 'required-checks-gate: EXPECTED_NEEDS is empty; failing closed' >&2
+            exit 1
+          fi
+
+          failures="$(printf '%s' "$NEEDS_JSON" | jq -r --arg expected "$EXPECTED_NEEDS" '
+            ($expected | split(" ") | map(select(length > 0)) | sort) as $want |
+            if type != "object" then
+              "needs payload is not a JSON object"
+            else
+              (keys | sort) as $have |
+              (
+                if $have == $want then
+                  []
+                else
+                  ["needs keys mismatch: expected [\($want | join(", "))] got [\($have | join(", "))]"]
+                end
+              ) + [
+                to_entries[]
+                | select(
+                    (.value | type) != "object"
+                    or (.value | has("result") | not)
+                    or (.value.result != "success")
+                  )
+                | if (.value | type) != "object" then
+                    "\(.key) result=invalid (expected success)"
+                  elif (.value | has("result") | not) then
+                    "\(.key) result=missing (expected success)"
+                  else
+                    "\(.key) result=\(.value.result | tojson) (expected success)"
+                  end
+              ]
+              | if length == 0 then empty else .[] end
+            end
+          ')"
+
+          if [ -n "$failures" ]; then
+            printf 'required-checks-gate: FAILED\n%s\n' "$failures" >&2
+            exit 1
+          fi
+
+          printf 'required-checks-gate: all %d needed jobs succeeded\n' \
+            "$(printf '%s' "$NEEDS_JSON" | jq 'length')"
